@@ -1,0 +1,19 @@
+name: bookloop
+channels:
+  - conda-forge
+dependencies:
+  # ---- 解释器 ----
+  - python=3.14.6          # 项目专用解释器版本，不使用系统全局 Python
+
+  # ---- Web 框架与服务器 ----
+  - fastapi                # 后端 Web 框架，负责路由、依赖注入、OpenAPI 文档
+  - uvicorn                # ASGI 服务器，用于启动 FastAPI 应用（含 reload 开发模式）
+
+  # ---- 数据层 ----
+  - sqlalchemy             # ORM，定义 Book / Member / Borrow 等模型并操作数据库
+  - pymysql                # SQLAlchemy 连接 MySQL 的纯 Python 驱动（URL 前缀 mysql+pymysql）
+  - cryptography           # MySQL 8.0 默认认证插件 caching_sha2_password 依赖此包，缺少会连库报错
+
+  # ---- 配置与校验 ----
+  - pydantic               # 请求/响应数据校验模型（FastAPI 依赖，显式声明版本便于锁定）
+  - python-dotenv          # 读取项目根目录 .env 中的数据库连接配置
