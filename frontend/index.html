@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BookLoop · 图书角借阅管理</title>
+  </head>
+  <body>
+    <div id="toast" class="toast" hidden></div>
+
+    <header class="topbar">
+      <h1>BookLoop</h1>
+      <span class="subtitle">班级 / 社团图书角借阅管理</span>
+    </header>
+
+    <main class="layout">
+      <!-- ① 看板统计卡 -->
+      <section class="panel dashboard">
+        <div class="cards">
+          <article class="card">
+            <span class="card-label">总册数</span>
+            <strong id="stat-total">0</strong>
+          </article>
+          <article class="card">
+            <span class="card-label">在借册数</span>
+            <strong id="stat-borrowed">0</strong>
+          </article>
+          <article class="card">
+            <span class="card-label">可借册数</span>
+            <strong id="stat-available">0</strong>
+          </article>
+          <article class="card">
+            <span class="card-label">逾期记录</span>
+            <strong id="stat-overdue">0</strong>
+          </article>
+        </div>
+        <div class="popular">
+          <h2>热门图书 Top5</h2>
+          <ol id="popular-list"></ol>
+          <p id="popular-empty" class="empty" hidden>暂无数据</p>
+        </div>
+      </section>
+
+      <!-- ② 搜索筛选栏 -->
+      <section class="panel toolbar">
+        <input id="search-input" type="search" placeholder="搜索书名 / 作者 / ISBN" />
+        <select id="category-select">
+          <option value="">全部分类</option>
+        </select>
+        <select id="status-select">
+          <option value="">全部状态</option>
+          <option value="在架">在架</option>
+          <option value="借出">借出</option>
+          <option value="逾期">逾期</option>
+        </select>
+        <button id="reset-btn" class="btn ghost" type="button">重置</button>
+        <button id="add-book-btn" class="btn primary" type="button">添加图书</button>
+      </section>
+
+      <!-- ③ 图书列表 -->
+      <section class="panel">
+        <h2>图书列表 <span id="books-count" class="muted"></span></h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>书名</th>
+                <th>作者</th>
+                <th>ISBN</th>
+                <th>分类</th>
+                <th>可借 / 总数</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="books-body"></tbody>
+          </table>
+        </div>
+        <p id="books-empty" class="empty" hidden>未找到匹配图书</p>
+      </section>
+
+      <!-- ⑤ 借阅记录区 -->
+      <section class="panel">
+        <h2>借阅记录</h2>
+        <div class="tabs" id="record-tabs">
+          <button class="tab active" type="button" data-status="active">在借</button>
+          <button class="tab" type="button" data-status="returned">已归还</button>
+          <button class="tab" type="button" data-status="overdue">逾期</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>借阅人</th>
+                <th>书名</th>
+                <th>借出日期</th>
+                <th>应还日期</th>
+                <th>状态</th>
+                <th>逾期天数</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+        </div>
+        <p id="records-empty" class="empty" hidden>暂无记录</p>
+      </section>
+    </main>
+
+    <!-- ④ 添加 / 编辑图书弹窗 -->
+    <dialog id="book-dialog" class="dialog">
+      <form id="book-form" class="dialog-body">
+        <h2 id="book-dialog-title">添加图书</h2>
+        <label>书名<input name="title" required maxlength="200" autocomplete="off" /></label>
+        <label>作者<input name="author" required maxlength="100" autocomplete="off" /></label>
+        <label>ISBN<input name="isbn" required maxlength="20" autocomplete="off" /></label>
+        <label>分类<input name="category" maxlength="50" placeholder="留空为“未分类”" autocomplete="off" /></label>
+        <label>馆藏总数<input name="total_copies" type="number" min="1" step="1" value="1" required /></label>
+        <div class="dialog-actions">
+          <button type="button" class="btn ghost" data-close>取消</button>
+          <button type="submit" class="btn primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ④ 借出弹窗 -->
+    <dialog id="borrow-dialog" class="dialog">
+      <form id="borrow-form" class="dialog-body">
+        <h2>借出图书</h2>
+        <p class="dialog-hint">《<span id="borrow-book-title"></span>》</p>
+        <label>借阅人<input name="borrower" required maxlength="50" autocomplete="off" /></label>
+        <p class="dialog-hint muted">借出日期为今天，应还日期自动为 30 天后</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn ghost" data-close>取消</button>
+          <button type="submit" class="btn primary">确认借出</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
