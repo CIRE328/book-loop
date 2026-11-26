@@ -54,6 +54,30 @@ echo %CONDA_DEFAULT_ENV%
 
 退出环境：`conda deactivate`。
 
+## 从克隆到可用：整体顺序
+
+```
+① 克隆仓库并检查目录
+  → ② conda 建环境并安装后端依赖
+  → ③ 建数据库与专用账号
+  → ④ 复制 .env.example 为 .env 并填密码
+  → ⑤ 启动后端（自动建表建视图）
+  → ⑥ npm install 并启动前端
+  → ⑦ 按"功能自检清单"验证
+```
+
+### ① 克隆并检查目录
+
+```bat
+git clone git@gitee.com:keqi-meng/book-loop.git
+cd book-loop
+dir
+```
+
+应能看到 `backend/`、`frontend/`、`sql/`、`docs/`、`environment.yml`、`.env.example`、`.gitignore`、`README.md`。
+
+> **仓库里没有 `.env`、`node_modules`、`__pycache__`**（均被 `.gitignore` 忽略），克隆后必须按第 ②～④ 步自行生成；没有 `.env.example` 说明克隆不完整，请重新克隆。
+
 ## 安装与启动
 
 ### 1. 安装后端依赖（conda）
@@ -143,7 +167,21 @@ npm run dev
 
 > 若 5173 端口被占用，Vite 会自动改用 5174 等端口，以终端输出的 `Local:` 地址为准。
 
-### 6. 运行后端自动化测试（可选）
+### 6. 功能自检清单
+
+启动完成后按顺序走一遍，全部符合即本地可用：
+
+| # | 操作 | 预期结果 |
+|---|---|---|
+| 1 | 打开前端页面 | 看板四卡为"总册数 / 在借册数 / 可借册数 / 逾期记录"，初始均为 0；热门图书显示"暂无数据" |
+| 2 | 点"添加图书"，填书名/作者/ISBN/分类/册数 → 保存 | 列表出现该行，"可借 / 总数"等于录入册数，状态"在架" |
+| 3 | 点该行"借出"，填写借阅人 → 确认 | 可借数 -1，看板"在借册数"+1，记录区"在借"出现该条 |
+| 4 | 在记录区点"归还" → 确认 | 可借数回补，记录出现在"已归还"标签，状态"已归还" |
+| 5 | 搜索框输入书名片段 | 列表只剩匹配项 |
+| 6 | 切换分类 / 状态筛选，再点"重置" | 结果随之变化，重置后恢复全部 |
+| 7 | 关闭浏览器与前后端后重新启动 | 之前录入的数据仍在 |
+
+### 7. 运行后端自动化测试（可选）
 
 ```bat
 conda activate bookloop
@@ -152,7 +190,7 @@ set PYTHONPATH=.
 python -m unittest discover -s tests -v
 ```
 
-测试会在 8010 端口自行拉起一个后端进程，只清理 ISBN 以 `TEST-` 开头的测试数据，不影响真实数据。
+测试会在 8010 端口自行拉起一个后端进程，只清理 ISBN 以 `TEST-` 开头的测试数据，不影响真实数据。预期输出 `Ran 44 tests ... OK (skipped=1)`（空库用例在库中有数据时自动跳过）。
 
 ## 主要功能
 
@@ -207,6 +245,22 @@ DB_NAME=bookloop
 ├── .env.example
 └── .gitignore
 ```
+
+## 常见问题排查
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `ERROR 1067 Invalid default value for 'category'` | 执行 `init.sql` 时客户端按 GBK 解析了 UTF-8 文件 | 重跑并加上 `--default-character-set=utf8mb4`；脚本内已有 `SET NAMES utf8mb4` |
+| 后端启动报 `Access denied for user 'bookloop'@'localhost'` | 账号未创建、密码不符或未授权 | 按"初始化数据库"重建账号并 `GRANT`；核对 `.env` 的 `DB_PASSWORD` |
+| `ERROR 1045 Access denied for user 'root'` | root 密码错误 | 用本机实际的 root 密码登录，或改用已有管理员账号 |
+| `python` 指向系统解释器 | 未激活 conda 环境 | `conda activate bookloop`，`where python` 确认路径含 `envs\bookloop` |
+| `conda` 不是可用命令 | 用了普通 PowerShell / CMD | 改用开始菜单里的 **Anaconda Prompt** |
+| `conda env create` 报找不到 `python=3.14.6` | conda-forge 无该精确构建 | 改为 `conda create -n bookloop python=3.14 -c conda-forge -y`，再 `conda env update -f environment.yml --prune` |
+| 端口 8000 被占用 | 已有后端实例在跑 | 关掉旧进程，或换端口启动并把 `vite.config.js` 的代理目标同步改掉 |
+| 前端终端显示就绪但 5173 打不开 | 5173 被旧 Vite 进程占用，新实例改用 5174 | 以终端输出的 `Local:` 地址为准；或先关闭旧窗口 |
+| 页面数据全 0 且提示"请求失败（HTTP 502）" | 后端未启动或不在 8000 端口 | 先启动后端，访问 `/api/health` 确认返回 `db: ok` |
+| `npm install` 很慢或超时 | 默认源网络不稳 | `npm config set registry https://registry.npmmirror.com` 后重试 |
+| 中文书名出现乱码 | 连接未使用 utf8mb4 | 后端连接串已固定 `charset=utf8mb4`；手工执行 SQL 时带 `--default-character-set=utf8mb4` |
 
 ## 已知问题与后续改进
 
